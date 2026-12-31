@@ -15,17 +15,35 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  deploy:
+  upload:
     if: ${{ !github.event.repository.private }} # free Pages needs a public repo
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
           path: public
-      - id: deployment
+
+  # A separate job, with retries: GitHub sometimes can't find the upload for a few seconds after it finishes.
+  deploy:
+    needs: upload
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.first.outputs.page_url || steps.second.outputs.page_url || steps.third.outputs.page_url }}
+    steps:
+      - id: first
+        uses: actions/deploy-pages@v4
+        continue-on-error: true
+      - if: steps.first.outcome == 'failure'
+        run: sleep 15
+      - id: second
+        if: steps.first.outcome == 'failure'
+        uses: actions/deploy-pages@v4
+        continue-on-error: true
+      - if: steps.second.outcome == 'failure'
+        run: sleep 45
+      - id: third
+        if: steps.second.outcome == 'failure'
         uses: actions/deploy-pages@v4
