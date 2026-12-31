@@ -190,8 +190,8 @@ const PMARK=MARK("M12 1l3.200 3.300h4.500v4.500L23 12l-3.300 3.200v4.500h-4.500L
 const WHEN=["After Fajr","After Dhuhr","After Asr","After Maghrib","After Isha","Any time"];
 const whenOpts=p=>WHEN.map((w,i)=>`<option value="${i}"${(p??5)===i?" selected":""}>${w}</option>`).join("");
 const setWhen=(h,v)=>{if(+v<5)h.p=+v;else delete h.p};
-function habitRow(h,k){const d=day(k),on=d.h.includes(h.id),st=hStreak(h),dl=daysLabel(h.days),id=esc(h.id),n=st?st+" day"+(st==1?"":"s"):"",step=counts(h),c=step?soFar(h,d):0;
- const sm=[step?c+" of "+amount(h):"",dl,step?n:""].filter(Boolean).join(" · ");
+function habitRow(h,k){const d=day(k),on=d.h.includes(h.id),st=hStreak(h),id=esc(h.id),n=st?st+" day"+(st==1?"":"s"):"",step=counts(h),c=step?soFar(h,d):0;
+ const sm=[step?c+" of "+amount(h):"",step?n:""].filter(Boolean).join(" · ");
  return `<div class="hrow"><button class="hab${on?" on":""}" data-h="${id}" aria-pressed="${on}">${HMARK}<span class="hn">${esc(h.name)}${h.g&&!step?`<span class="am">, ${esc(amount(h))}</span>`:""}${sm?`<small>${esc(sm)}</small>`:""}</span>${n&&!step?`<span class="sk" aria-label="${st} day streak">${n}</span>`:""}</button>${step?`<button class="stp" data-dec="${id}" aria-label="One less: ${esc(h.name)}"${c?"":" disabled"}>−</button><button class="stp" data-inc="${id}" aria-label="One more: ${esc(h.name)}"${on?" disabled":""}>+</button>`:""}</div>`}
 // Redraws part of the page without losing the keyboard focus inside it.
 function redraw(box,html){
@@ -203,9 +203,9 @@ function renderToday(){
  const curI=st?PRAY.findIndex((_,i)=>T[P5[i]].getTime()==st.cur.t.getTime()):-1;
  redraw(box,PRAY.map((_,i)=>{
   const mine=hs.filter(h=>h.p===i),n=mine.filter(h=>d.h.includes(h.id)).length,on=!!d.s[i],now=i==curI,past=!!st&&!now&&T[P5[i]]<=st.now;
-  const folds=past&&on&&mine.length&&n==mine.length,open=!folds||unfolded[i];
+  const later=!!st&&!now&&!past,folds=mine.length&&(later||past&&on&&n==mine.length),open=!folds||unfolded[i];
   const time=T?fmt(T[P5[i]])+(i==0&&now?", sunrise "+fmt(T[1]):""):"";
-  return `<section class="ps${now?" now":""}"><div class="sh"><h2><button class="${on?"on":""}" data-s="${i}" aria-pressed="${on}">${PMARK}<span>${pname(i)}</span><span class="st">${time}</span>${d.s[i]==2?'<span class="tag">Late</span>':""}</button></h2>${now?'<span class="nw">Now</span>':folds?`<button class="fold" data-fold="${i}" aria-expanded="${!!open}">${n} of ${mine.length} habit${mine.length==1?"":"s"}</button>`:""}</div>${open?mine.map(h=>habitRow(h,k)).join(""):""}</section>`}).join("")
+  return `<section class="ps${now?" now":""}"><div class="sh"><h2><button class="${on?"on":""}" data-s="${i}" aria-pressed="${on}">${PMARK}<span>${pname(i)}</span><span class="st">${time}</span>${d.s[i]==2?'<span class="tag">Late</span>':""}</button></h2>${now?'<span class="nw">Now</span>':folds?`<button class="fold" data-fold="${i}" aria-expanded="${!!open}">${n?n+" of ":""}${mine.length} habit${mine.length==1?"":"s"}</button>`:""}</div>${open?mine.map(h=>habitRow(h,k)).join(""):""}</section>`}).join("")
   +(any=>any.length?`<section class="ps any"><h2>Any time</h2>${any.map(h=>habitRow(h,k)).join("")}</section>`:"")(hs.filter(h=>h.p===undefined)));
  renderStar(k,curI);
  const rest=S.habits.filter(h=>!sched(h,k));
@@ -255,6 +255,7 @@ function renderPlan(){
  redraw($("ptasks"),taskRows(k,true)||`<div class="empty">No tasks for this day yet.</div>`);
  $("phab").textContent=hs.length?"Habits that day: "+hs.map(h=>h.name).join(", "):"";
  const up=Y.upcoming(tk(),4);$("ups").closest(".sec").hidden=!up.length;
+ if(up.length)$("upnext").textContent=up[0].name+(up[0].in?" in "+up[0].in+" day"+(up[0].in==1?"":"s"):" today");
  $("ups").innerHTML=up.map(u=>`<div><span><strong>${u.name}</strong><small>${new Date(u.k+"T12:00").toLocaleDateString(undefined,{weekday:"short",day:"numeric",month:"short",year:"numeric"})}</small></span><span class="sub">${u.in?"in "+u.in+" day"+(u.in==1?"":"s"):"today"}</span></div>`).join("");
  $("habits").innerHTML=S.habits.length?[...S.habits].sort((a,b)=>(a.p??5)-(b.p??5)).map(habitEditor).join(""):`<div class="empty">No habits yet.</div>`;
  $("hadd").hidden=!adding;$("hnew2").hidden=adding;$("hdays").innerHTML=dayChips(addDays,"ad");
@@ -299,7 +300,7 @@ function renderDuas(){
  $("dcats").innerHTML=CATS.map(c=>`<button data-c="${c}" aria-pressed="${c==cat}">${c}</button>`).join("");
  const list=DUAS.map((d,i)=>[d,i]).filter(([d,i])=>cat=="All"||(cat=="Saved"?S.fav.includes(i):d[0]==cat));
  $("dcount").textContent=list.length+(list.length==1?" dua":" duas");
- $("duas").innerHTML=list.length?list.map(([d,i])=>`<details class="dua"${list.length==1?" open":""}><summary><strong>${esc(d[1])}</strong><span class="sub">${esc(d[4])}</span></summary><p class="ar" lang="ar">${esc(d[2])}</p><p class="en">${esc(d[3])}</p><div class="da"><button class="star" data-cp="${i}" aria-label="Copy dua"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="8" y="8" width="12" height="12" rx="3"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg></button><button class="star" data-fav="${i}" aria-pressed="${S.fav.includes(i)}" aria-label="Save dua">${STAR}</button></div></details>`).join(""):`<div class="empty">Tap the star on any dua to save it here.</div>`;
+ $("duas").innerHTML=list.length?list.map(([d,i])=>`<details class="dua"${list.length==1?" open":""}><summary><strong>${esc(d[1])}</strong></summary><p class="ar" lang="ar">${esc(d[2])}</p><p class="en">${esc(d[3])}</p><div class="da"><span class="sub">${esc(d[4])}</span><button class="star" data-cp="${i}" aria-label="Copy dua"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="8" y="8" width="12" height="12" rx="3"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg></button><button class="star" data-fav="${i}" aria-pressed="${S.fav.includes(i)}" aria-label="Save dua">${STAR}</button></div></details>`).join(""):`<div class="empty">Tap the star on any dua to save it here.</div>`;
 }
 
 /* ---------- review ---------- */
@@ -307,8 +308,7 @@ const monday=n=>key(back(wkOff()+n*7));
 function renderReview(){
  const off=wkOff(),days=off+1,wk=monday(0);
  const sum=(from,to,fn)=>{let t=0;for(let n=from;n<=to;n++)t+=fn(key(back(n)));return t};
- const pw=sum(0,off,sCount),pl=sum(off+1,off+7,sCount);
- const dw=sum(0,off,k=>day(k).d||0);
+ const pw=sum(0,off,sCount);
  $("rwk").textContent="From "+back(off).toLocaleDateString(undefined,{day:"numeric",month:"short"});
  renderYear();renderNums();renderQada();
  let best=0,bk=tk();for(let n=0;n<=off;n++){const f=frac(key(back(n)));if(f>best){best=f;bk=key(back(n))}}
@@ -316,9 +316,7 @@ function renderReview(){
  const weak=S.habits.map(h=>{let sc=0,dn=0;for(let n=0;n<=off;n++){const k=key(back(n));if(sched(h,k)){sc++;if(day(k).h.includes(h.id))dn++}}return [h,dn,sc]}).filter(x=>x[2]).sort((a,b)=>a[1]/a[2]-b[1]/b[2])[0];
  const mp=PRAY.map((p,i)=>[p,sum(0,off,k=>day(k).s[i]?1:0)]).sort((a,b)=>a[1]-b[1])[0];
  const late=sum(0,off,k=>day(k).s.filter(v=>v==2).length);
- const moods=[];for(let n=0;n<=off;n++){const m=day(key(back(n))).mo;if(m)moods.push(m)}
- const avg=moods.length?moods.reduce((a,b)=>a+b,0)/moods.length:0;
- $("rins").innerHTML=[["Best day",bd+" · "+Math.round(best*100)+"%"],weak?["Needs attention",weak[0].name+" · "+weak[1]+"/"+weak[2]]:null,mp[1]<days?["Most missed prayer",mp[0]+" · "+mp[1]+"/"+days]:["Prayers","None missed this week"],pw?["Prayed on time",(pw-late)+" of "+pw]:null,avg?["Average mood",MOODS[Math.round(avg)-1]]:null,["Dhikr",dw.toLocaleString()],["Last week",pl+"/35 prayers"]].filter(Boolean).map(([a,b])=>`<div><span>${a}</span><strong>${esc(b)}</strong></div>`).join("");
+ $("rins").innerHTML=[["Best day",bd+" · "+Math.round(best*100)+"%"],weak?["Needs attention",weak[0].name+" · "+weak[1]+"/"+weak[2]]:null,mp[1]<days?["Most missed prayer",mp[0]+" · "+mp[1]+"/"+days]:["Prayers","None missed this week"],pw?["Prayed on time",(pw-late)+" of "+pw]:null,].filter(Boolean).map(([a,b])=>`<div><span>${a}</span><strong>${esc(b)}</strong></div>`).join("");
  const lg=(S.rev[monday(1)]||{}).goal;
  $("lastgoal").innerHTML=lg?`<div class="goal"><small>Your goal for this week</small><strong>${esc(lg)}</strong></div>`:"";
  const r=S.rev[wk]||{};for(const f of ["good","imp","goal"]){const el=$("rv-"+f);if(document.activeElement!=el)el.value=r[f]||""}
@@ -397,7 +395,7 @@ function renderSettings(){
  $("smpl").hidden=!S.sample;
  $("ptcur").textContent=p?p.name+(p.auto?" (from your time zone)":""):"Not set";
  $("pmethod").innerHTML=Object.entries(METHODS).map(([k,m])=>`<option value="${k}"${p&&p.method==k?" selected":""}>${m[0]}</option>`).join("");
- $("pmethod").disabled=!p;
+ $("pmethod").disabled=!p;$("ptcalc").textContent=p?METHODS[p.method][0]+(p.asr==2?", Hanafi Asr":""):"";
  for(const b of $("pasr").children)b.setAttribute("aria-pressed",!!p&&+b.dataset.a==p.asr);
 }
 function setPt(pt){S.pt=pt;lastNext=null;save();renderPrayer();renderToday();renderSettings();renderSetup()}
@@ -568,7 +566,7 @@ document.addEventListener("keydown",e=>{if(e.key!="Escape")return;if(!$("ov").hi
 let entering;
 function enter(view){
  if(RM)return;clearTimeout(entering);document.querySelectorAll(".view.enter").forEach(v=>v.classList.remove("enter"));
- [...view.querySelectorAll(".ps,.sec,.card,.nums,.wk,.one")].filter(e=>e.offsetParent).forEach((e,i)=>e.style.setProperty("--i",Math.min(i,8)));
+ [...view.querySelectorAll(".ps,.sec,.nums,.wk,.one")].filter(e=>e.offsetParent).forEach((e,i)=>e.style.setProperty("--i",Math.min(i,8)));
  view.classList.add("enter");entering=setTimeout(()=>view.classList.remove("enter"),1100);
  if(view.id=="v-review")for(const b of $("nums").querySelectorAll("b"))countUp(b);
 }
@@ -584,7 +582,6 @@ function go(v){
  if(v=="review")renderReview();if(v=="plan")renderPlan();if(v=="today")renderToday();if(shown)enter(shown);window.scrollTo({top:0,behavior:RM?"auto":"smooth"});
 }
 for(const b of navb)b.addEventListener("click",()=>go(b.dataset.v));
-document.querySelectorAll(".view").forEach(v=>v.querySelectorAll(".card").forEach((c,i)=>c.style.setProperty("--i",i)));
 
 let lastDay=tk();
 document.addEventListener("visibilitychange",()=>{if(document.hidden)return;if(tk()!=lastDay){lastDay=tk();unfolded={};planOff=0;render()}ptTick(true)});

@@ -29,7 +29,7 @@ try{const d=new Date().toDateString();if(localStorage.getItem("bebetter.intro")!
 <main>
 <section class="view" id="v-today">
  <header class="band hero">
-  <div class="bt"><img class="hl" src="icons/logo.svg" alt="BeBetter" width="542" height="640"><p id="gdate"></p><button class="gear" data-go="settings" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M18 7h2M4 17h3M12 17h8"/><circle cx="15.5" cy="7" r="2.5"/><circle cx="9.5" cy="17" r="2.5"/></svg></button></div>
+  <div class="bt"><p id="gdate"></p><button class="gear" data-go="settings" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M18 7h2M4 17h3M12 17h8"/><circle cx="15.5" cy="7" r="2.5"/><circle cx="9.5" cy="17" r="2.5"/></svg></button></div>
   <div class="hb2">
    <div id="ptbody"></div>
    <svg id="star" viewBox="-100 -100 200 200" role="img" aria-labelledby="scount"></svg>
@@ -42,7 +42,7 @@ try{const d=new Date().toDateString();if(localStorage.getItem("bebetter.intro")!
    <div class="sec" id="hbox">
     <p class="note" id="hrest" hidden></p>
     <p class="note" id="snote" hidden>Showing sample history so you can see streaks. Clear it in Settings.</p>
-    <button class="out" id="hnew">Add a habit</button>
+    <button class="ghost" id="hnew">+ Add a habit</button>
    </div>
   </div>
   <div class="col">
@@ -77,11 +77,6 @@ try{const d=new Date().toDateString();if(localStorage.getItem("bebetter.intro")!
     <form class="add" id="tadd"><input id="tname" maxlength="80" placeholder="Add a task" autocomplete="off" aria-label="New task"><button class="btn">Add</button></form>
     <p class="note" id="phab"></p>
    </div>
-   <div class="sec">
-    <div class="ch"><h2>Coming up</h2></div>
-    <div class="ups" id="ups"></div>
-    <p class="note">Dates follow the Umm al-Qura calendar. Your mosque may be a day different.</p>
-   </div>
   </div>
   <div class="col">
    <div class="sec">
@@ -95,8 +90,12 @@ try{const d=new Date().toDateString();if(localStorage.getItem("bebetter.intro")!
      <div class="two"><button class="btn">Add</button><button type="button" class="ghost" id="hcancel">Cancel</button></div>
     </form>
     <datalist id="units"><option value="minutes"><option value="pages"><option value="glasses"><option value="times"><option value="hours"></datalist>
-    <button class="out" id="hnew2">Add a habit</button>
+    <button class="ghost" id="hnew2">+ Add a habit</button>
    </div>
+   <details class="sec"><summary><h2>Coming up</h2><span class="sub" id="upnext"></span></summary>
+    <div class="ups" id="ups"></div>
+    <p class="note">Dates follow the Umm al-Qura calendar. Your mosque may be a day different.</p>
+   </details>
   </div>
  </div>
 </section>
@@ -105,6 +104,7 @@ try{const d=new Date().toDateString();if(localStorage.getItem("bebetter.intro")!
  <header class="band"><div class="bt"><h1 tabindex="-1">Progress</h1><button class="gear" data-go="settings" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M18 7h2M4 17h3M12 17h8"/><circle cx="15.5" cy="7" r="2.5"/><circle cx="9.5" cy="17" r="2.5"/></svg></button></div></header>
  <div class="grid">
   <div class="col">
+   <div class="nums" id="nums"></div>
    <div class="sec" id="ybox">
     <div class="ch"><div><h2 id="yt"></h2><span class="sub" id="yline"></span></div><button class="ghost" id="yfull" aria-pressed="false">See it finished</button></div>
     <div class="yr"><div class="ym" id="ym" aria-hidden="true"></div><svg id="ysvg" viewBox="0 0 304 304" role="img" aria-labelledby="yt yline"></svg></div>
@@ -112,14 +112,9 @@ try{const d=new Date().toDateString();if(localStorage.getItem("bebetter.intro")!
     <div class="ynav"><button class="ghost" id="yprev"></button><button class="ghost" id="ynext"></button></div>
     <details><summary>What counts as a kept day?</summary><p class="sub">You prayed all five, and did at least half of that day's habits. If you prayed but missed most habits, a grace day covers it by itself. You get 3 each Islamic month. Grace never covers a prayer.</p></details>
    </div>
-   <div class="nums" id="nums"></div>
    <div class="sec">
     <div class="ch"><h2>Prayers to make up</h2><button class="ghost" id="qedit"></button></div>
     <div id="qada"></div>
-   </div>
-   <div class="sec">
-    <div class="ch"><h2>Habits, last 30 days</h2></div>
-    <div id="hbars"></div>
    </div>
   </div>
   <div class="col">
@@ -133,6 +128,7 @@ try{const d=new Date().toDateString();if(localStorage.getItem("bebetter.intro")!
     <h3 class="h3">Next up</h3>
     <div class="nextup" id="msnext"></div>
    </details>
+   <details class="sec"><summary><h2>Habits, last 30 days</h2></summary><div id="hbars"></div></details>
    <details class="sec"><summary><h2>Prayers, last 14 days</h2></summary><div id="sbars"></div></details>
    <details class="sec"><summary><h2>Mood and journal</h2><span class="sub" id="jcount"></span></summary>
     <p class="sub" id="mavg"></p>
@@ -169,29 +165,31 @@ try{const d=new Date().toDateString();if(localStorage.getItem("bebetter.intro")!
  <header class="band"><div class="bt"><h1 tabindex="-1">Settings</h1></div></header>
  <div class="grid">
   <div class="col">
-   <div class="card">
+   <div class="sec">
     <div class="ch"><h2>Prayer times</h2><span class="sub" id="ptcur">Not set</span></div>
     <div class="add" style="margin-top:0"><input type="text" id="csearch" placeholder="Search for your city" autocomplete="off" aria-label="Search for your city"><button class="ghost" id="geo" style="min-height:44px">Use my location</button></div>
     <div class="cres" id="cres"></div>
+    <details><summary>Calculation<span class="sub" id="ptcalc"></span></summary>
     <label class="f" for="pmethod">Calculation method<select id="pmethod"></select></label>
     <div class="line" style="margin-top:14px"><div><strong>Asr time</strong><div class="sub">Hanafi Asr comes later</div></div><div class="seg" id="pasr"><button data-a="1">Standard</button><button data-a="2">Hanafi</button></div></div>
-    <p class="sub" style="margin:4px 0 0">Times are worked out on your phone from your city. They can differ from your local mosque by a few minutes, so choose the method your mosque uses.</p>
+    <p class="sub" style="margin:4px 0 0">Times can differ from your local mosque by a few minutes, so choose the method your mosque uses.</p>
+    </details>
    </div>
-   <div class="card">
-    <div class="ch"><h2>Your data</h2></div>
-    <p class="sub" id="syncst" style="margin:0 0 8px">Everything is saved on this device, in this browser.</p>
-    <div class="line"><div><strong>Backup file</strong><div class="sub">Everything in one file, journal included. Importing replaces what's here</div></div><div class="trow"><button class="ghost" id="bexp">Export</button><button class="ghost" id="bimp">Import</button><input type="file" id="bfile" accept=".json,application/json" aria-label="Backup file to import" hidden></div></div>
-    <div class="line" id="smpl" hidden><div><strong>Sample history</strong><div class="sub">Example days that show how streaks look</div></div><button class="ghost" id="clrs">Clear sample</button></div>
-    <div class="line"><div><strong>Start over</strong><div class="sub">Removes all habits, prayers and history</div></div><button class="ghost danger" id="reset">Reset all</button></div>
-    <p class="sub" style="margin:16px 0 0">Verses and duas in Arabic with the Sahih International English translation.</p>
+   <div class="sec">
+    <div class="ch"><h2>Colour</h2></div>
+    <div class="sw" id="sw"></div>
+    <div class="line" style="margin-top:16px"><div><strong>Custom colour</strong></div><input type="color" id="cpick" aria-label="Custom accent colour"></div>
+    <div class="line"><div><strong>Appearance</strong></div><div class="seg" id="mode"><button data-m="auto">Auto</button><button data-m="light">Light</button><button data-m="dark">Dark</button></div></div>
    </div>
   </div>
   <div class="col">
-   <div class="card">
-    <div class="ch"><h2>Colour palette</h2></div>
-    <div class="sw" id="sw"></div>
-    <div class="line" style="margin-top:16px"><div><strong>Custom colour</strong><div class="sub">Pick any accent colour</div></div><input type="color" id="cpick" aria-label="Custom accent colour"></div>
-    <div class="line"><div><strong>Appearance</strong></div><div class="seg" id="mode"><button data-m="auto">Auto</button><button data-m="light">Light</button><button data-m="dark">Dark</button></div></div>
+   <div class="sec">
+    <div class="ch"><h2>Your data</h2></div>
+    <p class="sub" id="syncst" style="margin:0 0 8px">Everything is saved on this device, in this browser.</p>
+    <div class="line"><div><strong>Backup file</strong><div class="sub">Importing replaces what's here</div></div><div class="trow"><button class="ghost" id="bexp">Export</button><button class="ghost" id="bimp">Import</button><input type="file" id="bfile" accept=".json,application/json" aria-label="Backup file to import" hidden></div></div>
+    <div class="line" id="smpl" hidden><div><strong>Sample history</strong><div class="sub">Example days that show how streaks look</div></div><button class="ghost" id="clrs">Clear sample</button></div>
+    <div class="line"><div><strong>Start over</strong><div class="sub">Removes all habits, prayers and history</div></div><button class="ghost danger" id="reset">Reset all</button></div>
+    <p class="sub" style="margin:16px 0 0">Verses and duas in Arabic with the Sahih International English translation.</p>
    </div>
   </div>
  </div>
