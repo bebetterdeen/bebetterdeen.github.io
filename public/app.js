@@ -575,8 +575,15 @@ function countUp(b){
  const step=t=>{const f=Math.min(1,Math.max(0,(t-t0)/700));b.textContent=Math.round(n*(1-(1-f)**3))+rest;if(f<1)requestAnimationFrame(step)};step(t0);
 }
 const navb=[...document.querySelectorAll("nav button")];
+// Moves the glass lens to a tab. The slide is a CSS transition, so a quick second tap redirects it smoothly.
+let lensAt=0;
+function slideLens(i){
+ if(i<0||i==lensAt)return;const far=Math.min(3,Math.abs(i-lensAt));lensAt=i;$("lens").style.setProperty("--tab",i);
+ if(!RM)$("lens").firstElementChild.animate([{transform:"scale(1)"},{transform:`scale(${1.08+far*.07},.9)`,offset:.35},{transform:"scale(.97,1.03)",offset:.75},{transform:"scale(1)"}],{duration:460,easing:"ease-out"});
+}
 function go(v){
  if(!$("v-"+v))return;let shown;
+ slideLens(navb.findIndex(x=>x.dataset.v==v));
  for(const x of navb)x.dataset.v==v?x.setAttribute("aria-current","page"):x.removeAttribute("aria-current");
  for(const s of document.querySelectorAll(".view")){const on=s.id=="v-"+v;if(on&&s.hidden){s.hidden=false;shown=s}else if(!on)s.hidden=true}
  if(v=="review")renderReview();if(v=="plan")renderPlan();if(v=="today")renderToday();if(shown)enter(shown);window.scrollTo({top:0,behavior:RM?"auto":"smooth"});
